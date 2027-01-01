@@ -8,44 +8,14 @@
 #include <sys/stat.h>
 
 
-/* Define extract_APPLE_IOS if we are on iOS. */
-#undef extract_APPLE_IOS
-#ifdef __APPLE__
-	#include "TargetConditionals.h"
-	#ifdef TARGET_OS_IPHONE
-		#define extract_APPLE_IOS
-	#elif TARGET_IPHONE_SIMULATOR
-		#define extract_APPLE_IOS
-	#endif
-#endif
-
 int extract_systemf(extract_alloc_t *alloc, const char *format, ...)
 {
-#ifdef extract_APPLE_IOS
-	/* system() not available on iOS. */
+	/* Not system(), as on iOS: only extract_write_template() comes here, for
+	rm, zip and unzip, and MuPDF doesn't call it. */
 	(void) alloc;
 	(void) format;
 	errno = ENOTSUP;
 	return -1;
-#else
-
-	int      e;
-	char    *command;
-	va_list  va;
-
-	va_start(va, format);
-	e = extract_vasprintf(alloc, &command, format, va);
-	va_end(va);
-	if (e < 0) return e;
-	outf("running: %s", command);
-	e = system(command);
-	extract_free(alloc, &command);
-	if (e > 0) {
-		errno = EIO;
-	}
-	return e;
-
-#endif
 }
 
 int  extract_read_all(extract_alloc_t *alloc, FILE *in, char **o_out)
